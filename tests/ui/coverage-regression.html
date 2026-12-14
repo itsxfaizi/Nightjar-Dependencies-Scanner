@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Nightjar UI coverage regression</title>
+  <link rel="stylesheet" href="/crates/nightjar-service/static/styles.css">
+</head>
+<body>
+  <form id="scan-form" novalidate>
+    <label for="repository">Repository URL</label>
+    <input id="repository" name="repository" type="url" required>
+    <p id="repository-error" hidden></p>
+    <label for="commit">Commit SHA</label>
+    <input id="commit" name="commit" type="text">
+    <p id="commit-error" hidden></p>
+    <button id="scan-submit" type="submit">Scan repository</button>
+  </form>
+  <p id="status" role="status" aria-live="polite" hidden><span id="status-text">Scanning…</span></p>
+  <p id="scan-error" role="alert" hidden></p>
+  <section id="results" hidden>
+    <h2 id="results-title" tabindex="-1">Scan result</h2>
+    <div id="report"></div>
+  </section>
+  <pre id="ui-result">PENDING</pre>
+  <script src="/crates/nightjar-service/static/app.js"></script>
+  <script>
+    const report = {
+      schema_version: 1,
+      scanner_version: "0.1.0",
+      status: "partial",
+      heuristics: "not_evaluated",
+      severity: "unknown",
+      confidence: "unknown",
+      runtime_reachability: "unknown",
+      ingestion: {
+        repository: "https://github.com/example/coverage",
+        commit: "a".repeat(40),
+        tree: "b".repeat(40),
+        status: "complete",
+        files: [],
+        issues: [],
+        omitted_issues: 0
+      },
+      lockfiles: [
+        {
+          path: "package-lock.json",
+          blob: "c".repeat(40),
+          parsed: {
+            ecosystem: "npm",
+            status: "valid",
+            version: 3,
+            packages: [],
+            manifests: [],
+            issues: [{ kind: "unsupported_field", subject: "checksum", path: "Cargo.lock" }],
+            omitted_issues: 0
+          }
+        },
+        {
+          path: "Cargo.lock",
+          blob: "d".repeat(40),
+          parsed: {
+            ecosystem: "Cargo",
+            status: "valid",
+            version: 4,
+            packages: [],
+            manifests: [],
+            issues: [{ kind: "unsupported_field", subject: "checksum", path: "Cargo.lock" }],
+            omitted_issues: 0
+          }
+        }
+      ],
+      intelligence: {
+        status: "available",
+        snapshot: "live-unversioned",
+        snapshot_provenance: "service_supplied",
+        evidence_sha256: "e".repeat(64),
+        result: {
+          provider: "fixture",
+          input_incomplete: true,
+          packages: [
+            {
+              status: "skipped",
+              query: null,
+              package: { ecosystem: "npm", name: "skipped-pkg", version: "1.2.3" },
+              locations: [{ lockfile: "package-lock.json", package_id: "node_modules/skipped-pkg" }],
+              skip_reason: "ineligible_origin",
+              problems: [],
+              withdrawn: [],
+              findings: []
+            },
+            {
+              status: "incomplete",
+              query: { ecosystem: "crates.io", name: "serde", version: "1.0.0" },
+              package: null,
+              locations: [{ lockfile: "Cargo.lock", package_id: "serde" }],
+              skip_reason: null,
+              problems: [{ kind: "revision_mismatch", detail: "RUSTSEC-0000-0001" }],
+              withdrawn: [{ id: "RUSTSEC-0000-0001", modified: "2025-01-02T03:04:05Z" }],
+              findings: [{
+                category: "vulnerability",
+                id: "RUSTSEC-TEST-1",
+                aliases: [],
+                records: [{
+                  id: "RUSTSEC-TEST-1",
+                  modified: "2025-01-01T00:00:00Z",
+                  published: null,
+                  aliases: [],
+                  sha256: "a".repeat(64),
+                  affected_by: [],
+                }],
+                fixed_versions: ["1.0.1"],
+              }]
+            },
+            {
+              status: "failed",
+              query: {
+                ecosystem: "npm",
+                name: "<img src=x onerror=window.__xss=1>",
+                version: "9.9.9"
+              },
+              package: null,
+              locations: [
+                {
+                  lockfile: "package-lock.json",
+                  package_id: "node_modules/<img src=x onerror=window.__xss=1>"
+                }
+              ],
+              skip_reason: null,
+              problems: [{ kind: "evaluation_limit", detail: null }],
+              withdrawn: [],
+              findings: []
+            },
+            {
+              status: "skipped",
+              query: null,
+              package: null,
+              locations: [{ lockfile: "package-lock.json", package_id: "node_modules/unknown" }],
+              skip_reason: "uncertain_identity",
+              problems: [],
+              withdrawn: [],
+              findings: []
+            }
+          ]
+        }
+      },
+      graph: {
+        complete: false,
+        nodes: [],
+        edges: [],
+        roots: [],
+        affected: [],
+        paths: [],
+        issues: ["depth_limited", "path_limit"]
+      }
+    };
+
+    const failures = [];
+    function check(name, condition) {
+      if (!condition) {
+        failures.push(name);
+      }
+    }
+
+    const root = () => document.getElementById("report");
+    const text = () => root().textContent;
+    const banner = () => root().querySelector(".banner");
+    const details = () =>
+      banner()
+        ? Array.from(banner().querySelectorAll("p")).filter(
+            (node) => !node.classList.contains("banner-label") && !node.classList.contains("banner-note"),
+          )
+        : [];
+    const notes = () => banner() ? banner().querySelectorAll("p.banner-note") : [];
+    const bannerLinks = (href) =>
+      banner()
+        ? Array.from(banner().querySelectorAll("a")).filter((link) => link.getAttribute("href") === href)
+        : [];
+    const hasHeading = (title) =>
+      Array.from(root().querySelectorAll("h3")).some((heading) => heading.textContent.trim() === title);
+    const findPanel = (title) =>
+      Array.from(root().querySelectorAll(".panel")).find((node) => {
+        const heading = node.querySelector(":scope > h3");
+        return heading && heading.textContent.trim() === title;
+      });
+    const entryText = (needle) =>
+      Array.from(root().querySelectorAll(".coverage-entry"))
+        .find((entry) => entry.textContent.includes(needle))
+        ?.textContent || "";
+
+    function assertBanner(name, target, opts) {
+      renderReport(target);
+      check(`${name}: banner`, Boolean(banner()));
+      check(`${name}: details count`, details().length === (opts.details ? 1 : 0));
+      check(`${name}: note count`, notes().length === (opts.note ? 1 : 0));
+      check(`${name}: coverage links`, bannerLinks("#advisory-coverage").length === (opts.coverageLink ? 1 : 0));
+      check(`${name}: graph links`, bannerLinks("#graph-paths").length === (opts.graphLink ? 1 : 0));
+      const detailText = details().length ? details()[0].textContent : "";
+      if (opts.coverageLabel) {
+        check(`${name}: coverage label`, detailText.includes(opts.coverageLabel));
+      }
+      if (opts.noGapCount) {
+        check(`${name}: no gap count`, !detailText.match(/\d+ advisory coverage gap/));
+      }
+      if (opts.labelIncludes) {
+        check(`${name}: label`, banner().querySelector(".banner-label").textContent.includes(opts.labelIncludes));
+      }
+      if (opts.panel) {
+        check(`${name}: panel`, hasHeading(opts.panel));
+      }
+      if (opts.noHeading) {
+        check(`${name}: no ${opts.noHeading}`, !hasHeading(opts.noHeading));
+      }
+      if (opts.panelBodyEmpty) {
+        const target = findPanel(opts.panel);
+        check(
+          `${name}: empty panel body`,
+          Boolean(target)
+            && target.querySelectorAll(":scope > h3").length === 1
+            && Array.from(target.children).filter((node) => node.tagName !== "H3").length === 0,
+        );
+      }
+    }
+
+    const clone = () => JSON.parse(JSON.stringify(report));
+
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const scanSubmit = document.getElementById("scan-submit");
+    const jsonResponse = (status, body) => ({
+      ok: status >= 200 && status < 300,
+      status,
+      json: async () => body,
+    });
+
+    (async () => {
+      try {
+        assertBanner("static partial findings", report, {
+          details: true,
+          note: false,
+          coverageLink: true,
+          graphLink: true,
+          coverageLabel: "4 advisory coverage gaps",
+          panel: "Findings (1)",
+          noHeading: "No findings recorded",
+          labelIncludes: "Partial — incomplete coverage · 1 finding",
+        });
+
+        const staticText = text();
+        check("banner one gap count", (banner().textContent.match(/4 advisory coverage gaps/g) || []).length === 1);
+        check("banner one coverage link", bannerLinks("#advisory-coverage").length === 1);
+        check("banner no old require-review wording", !banner().textContent.includes("require review"));
+        check("banner no generic clean warning", !staticText.includes("This is not a clean result"));
+        check("banner no old incomplete warning", !staticText.includes("Zero findings in an incomplete report must not be read"));
+        check("coverage totals intact", document.querySelector("#report #advisory-coverage .coverage-summary").textContent.includes(
+          "4 coverage entries: 0 queried, 2 skipped, 1 incomplete, 1 failed. 4 gaps require review.",
+        ));
+        check("lockfile heading count", hasHeading("Lockfiles (2)"));
+        check("report context precedes banner", (() => {
+          const context = root().querySelector(".report-context");
+          return Boolean(context) && context.compareDocumentPosition(banner()) & Node.DOCUMENT_POSITION_FOLLOWING;
+        })());
+        check("compact identity precedes findings", (() => {
+          const context = root().querySelector(".report-context");
+          const findings = root().querySelector(".findings");
+          return Boolean(context && findings) && context.compareDocumentPosition(findings) & Node.DOCUMENT_POSITION_FOLLOWING;
+        })());
+        check("compact identity present", staticText.includes("example/coverage") && staticText.includes("Commit aaaaaaaaaaaa"));
+        check("full provenance survives", staticText.includes("https://github.com/example/coverage")
+          && staticText.includes("a".repeat(40))
+          && staticText.includes("b".repeat(40))
+          && staticText.includes("Explicit unknowns"));
+        check("advisory coverage fragment resolves", Boolean(document.querySelector("#report #advisory-coverage")));
+        check("graph fragment resolves", Boolean(document.querySelector("#report #graph-paths")));
+
+        check("four coverage entries", root().querySelectorAll(".coverage-entry").length === 4);
+        check("skipped identity and version", staticText.includes("skipped-pkg@1.2.3"));
+        check("skipped status", staticText.includes("Skipped"));
+        check("skip reason explanation", staticText.includes("ineligible origin"));
+        check("incomplete identity and version", staticText.includes("serde@1.0.0"));
+        check("incomplete status", staticText.includes("Incomplete"));
+        check("problem explanation", staticText.includes("revision mismatch for RUSTSEC-0000-0001"));
+        check("withdrawn advisory", staticText.includes("RUSTSEC-0000-0001 (modified 2025-01-02T03:04:05Z)"));
+        check("affected location", staticText.includes("Cargo.lock · serde"));
+        check("failed status", staticText.includes("Failed"));
+        check("evaluation limit problem", staticText.includes("evaluation limit reached"));
+        check("depth limit explanation", staticText.includes("depth_limited — the depth limit was reached"));
+        check("path limit explanation", staticText.includes("path_limit — the path limit was reached"));
+        check("coverage gap count", staticText.includes("4 coverage entries: 0 queried, 2 skipped, 1 incomplete, 1 failed. 4 gaps require review."));
+
+        check("skipped package row", entryText("skipped-pkg@1.2.3").includes("Packageskipped-pkg@1.2.3"));
+        check("skipped query not sent", entryText("skipped-pkg@1.2.3").includes("QueryNot sent"));
+        check("skipped does not use package as query", !entryText("skipped-pkg@1.2.3").includes("Querynpm:skipped-pkg@1.2.3"));
+
+        check("incomplete package from query", entryText("serde@1.0.0").includes("Packageserde@1.0.0 (from query)"));
+        check("incomplete query", entryText("serde@1.0.0").includes("Querycrates.io:serde@1.0.0"));
+
+        check("missing package unavailable", entryText("uncertain package identity").includes("PackageUnavailable"));
+        check("missing query not sent", entryText("uncertain package identity").includes("QueryNot sent"));
+
+        check("no matching advisories absent", !staticText.includes("No matching advisories"));
+        check("no findings recorded absent", !staticText.includes("No findings recorded"));
+        check("lockfiles table surfaced", Boolean(root().querySelector("table")));
+        check("lockfile path and blob rendered", staticText.includes("package-lock.json") && staticText.includes(`blob ${"c".repeat(40)}`));
+        check("lockfile parse issue rendered", staticText.includes("unsupported_field · checksum (Cargo.lock)"));
+        check("fixed versions callout", Boolean(root().querySelector(".fixed-versions")) && root().querySelector(".fixed-versions").textContent.includes("1.0.1"));
+        check("fixed versions precede advisory metadata", (() => {
+          const fixed = root().querySelector(".fixed-versions");
+          const meta = root().querySelector(".finding .meta");
+          return Boolean(fixed && meta && (fixed.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING));
+        })());
+        check("advisory id retained", staticText.includes("RUSTSEC-TEST-1"));
+        check("skipped query is not an alert", (() => {
+          const entry = Array.from(root().querySelectorAll(".coverage-entry"))
+            .find((node) => node.textContent.includes("skipped-pkg@1.2.3"));
+          const value = entry && Array.from(entry.querySelectorAll(".meta > dd")).find((dd) => dd.textContent === "Not sent");
+          return Boolean(value && !value.classList.contains("meta-alert"));
+        })());
+        check("untrusted name is text", staticText.includes("<img src=x onerror=window.__xss=1>"));
+        check("untrusted name not markup", !root().querySelector("img"));
+        check("untrusted name not executed", window.__xss !== 1);
+
+        const partialNoGaps = clone();
+        partialNoGaps.intelligence.result.packages = [{
+          status: "queried",
+          query: { ecosystem: "crates.io", name: "serde", version: "1.0.0" },
+          package: { ecosystem: "crates.io", name: "serde", version: "1.0.0" },
+          locations: [{ lockfile: "Cargo.lock", package_id: "serde" }],
+          problems: [],
+          withdrawn: [],
+          findings: [],
+        }];
+        partialNoGaps.graph.complete = false;
+        partialNoGaps.graph.issues = ["depth_limited"];
+        assertBanner("partial zero gaps incomplete graph", partialNoGaps, {
+          details: true,
+          note: true,
+          coverageLink: true,
+          graphLink: true,
+          coverageLabel: "See advisory coverage",
+          noGapCount: true,
+          panel: "No findings recorded",
+          panelBodyEmpty: true,
+          noHeading: "No matching advisories",
+          labelIncludes: "Partial — incomplete coverage · 0 findings",
+        });
+
+        const unavailable = clone();
+        unavailable.intelligence.status = "unavailable";
+        unavailable.intelligence.result = null;
+        unavailable.graph.complete = false;
+        unavailable.graph.issues = ["depth_limited"];
+        assertBanner("unavailable intelligence", unavailable, {
+          details: true,
+          note: true,
+          coverageLink: true,
+          graphLink: true,
+          coverageLabel: "Advisory intelligence unavailable",
+          noGapCount: true,
+          panel: "No findings recorded",
+          panelBodyEmpty: true,
+          noHeading: "No matching advisories",
+          labelIncludes: "Partial — incomplete coverage · 0 findings",
+        });
+
+        const completeZero = clone();
+        completeZero.status = "complete";
+        completeZero.intelligence.result.packages = [{
+          status: "queried",
+          query: { ecosystem: "crates.io", name: "serde", version: "1.0.0" },
+          package: { ecosystem: "crates.io", name: "serde", version: "1.0.0" },
+          locations: [{ lockfile: "Cargo.lock", package_id: "serde" }],
+          problems: [],
+          withdrawn: [],
+          findings: [],
+        }];
+        completeZero.graph.complete = true;
+        assertBanner("complete zero findings", completeZero, {
+          details: false,
+          note: false,
+          coverageLink: false,
+          graphLink: false,
+          panel: "No matching advisories",
+          noHeading: "No findings recorded",
+          labelIncludes: "Complete scan · 0 findings",
+        });
+
+        const incompleteZero = clone();
+        incompleteZero.intelligence.result.packages = [{
+          status: "skipped",
+          query: null,
+          package: null,
+          locations: [{ lockfile: "package-lock.json", package_id: "node_modules/unknown" }],
+          skip_reason: "uncertain_identity",
+          problems: [],
+          withdrawn: [],
+          findings: [],
+        }];
+        incompleteZero.graph.complete = false;
+        incompleteZero.graph.issues = ["path_limit"];
+        assertBanner("incomplete zero findings", incompleteZero, {
+          details: true,
+          note: true,
+          coverageLink: true,
+          graphLink: true,
+          coverageLabel: "1 advisory coverage gap",
+          panel: "No findings recorded",
+          panelBodyEmpty: true,
+          noHeading: "No matching advisories",
+          labelIncludes: "Partial — incomplete coverage · 0 findings",
+        });
+
+        const completeGaps = clone();
+        completeGaps.status = "complete";
+        completeGaps.intelligence.result.packages = [
+          {
+            status: "queried",
+            query: { ecosystem: "crates.io", name: "serde", version: "1.0.0" },
+            package: null,
+            locations: [{ lockfile: "Cargo.lock", package_id: "serde" }],
+            problems: [],
+            withdrawn: [],
+            findings: report.intelligence.result.packages[1].findings,
+          },
+          {
+            status: "skipped",
+            query: null,
+            package: { ecosystem: "npm", name: "skipped-pkg", version: "1.2.3" },
+            locations: [{ lockfile: "package-lock.json", package_id: "node_modules/skipped-pkg" }],
+            skip_reason: "ineligible_origin",
+            problems: [],
+            withdrawn: [],
+            findings: [],
+          },
+        ];
+        completeGaps.graph.complete = true;
+        assertBanner("complete gaps findings", completeGaps, {
+          details: true,
+          note: false,
+          coverageLink: true,
+          graphLink: true,
+          coverageLabel: "1 advisory coverage gap",
+          panel: "Findings (1)",
+          noHeading: "No findings recorded",
+          labelIncludes: "Complete scan · 1 finding",
+        });
+
+        // Form replay: stubbed 404, corrected URL, held response, then success.
+        repositoryInput.value = "not-a-url";
+        commitInput.value = "";
+        form.requestSubmit();
+        await tick();
+        check("invalid field focus", document.activeElement === repositoryInput);
+        check("invalid field error visible", !repositoryError.hidden && repositoryError.textContent.length > 0);
+        check("invalid scan error hidden", scanError.hidden);
+        check("invalid controls enabled", !scanSubmit.disabled && !repositoryInput.disabled && !commitInput.disabled);
+
+        repositoryInput.value = "https://github.com/example/missing";
+        commitInput.value = "";
+        let firstRequest = true;
+        let releaseHeld;
+        const held = new Promise((resolve) => { releaseHeld = resolve; });
+        const originalFetch = window.fetch;
+        window.fetch = () => {
+          if (firstRequest) {
+            firstRequest = false;
+            return Promise.resolve(jsonResponse(404, { message: "Repository not found." }));
+          }
+          return held;
+        };
+
+        form.requestSubmit();
+        await tick();
+        check("404 error shown", !scanError.hidden && scanError.textContent.length > 0);
+        check("404 server message shown", scanError.textContent.includes("Repository not found"));
+
+        repositoryInput.value = "https://github.com/example/good";
+        form.requestSubmit();
+        await tick();
+        check("stale error cleared while loading", scanError.hidden && scanError.textContent === "");
+        check("loading text", statusText.textContent === "Checking GitHub and advisory metadata.");
+        check("loading visible", !status.hidden);
+        check("pending disabled", scanSubmit.disabled && repositoryInput.disabled && commitInput.disabled);
+        check("pending aria-busy", form.getAttribute("aria-busy") === "true");
+        check("pending results hidden", results.hidden);
+
+        releaseHeld(jsonResponse(200, report));
+        await tick();
+        await tick();
+        await tick();
+        check("success restores controls", !scanSubmit.disabled && !repositoryInput.disabled && !commitInput.disabled
+          && form.getAttribute("aria-busy") === "false");
+        check("success hides loading", status.hidden);
+        check("success clears error", scanError.hidden && scanError.textContent === "");
+        check("success shows results", !results.hidden);
+        check("success focuses result heading", document.activeElement === resultsTitle);
+        check("success renders report", Boolean(root().querySelector(".banner")));
+
+        window.fetch = originalFetch;
+      } catch (error) {
+        failures.push(`form replay threw: ${error && error.message ? error.message : error}`);
+      }
+
+      document.getElementById("ui-result").textContent = failures.length === 0
+        ? "PASS UI_COVERAGE_REGRESSION"
+        : `FAIL ${failures.join("; ")}`;
+    })();
+  </script>
+</body>
+</html>

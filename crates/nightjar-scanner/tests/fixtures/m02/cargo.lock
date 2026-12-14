@@ -1,0 +1,37 @@
+version = 4
+
+[[package]]
+name = "app"
+version = "0.1.0"
+dependencies = [
+  "shared 1.0.0 (registry+https://github.com/rust-lang/crates.io-index)",
+  "shared 1.0.0 (registry+https://registry.invalid/index)",
+  "shared 2.0.0",
+  "local",
+  "git-crate",
+]
+
+[[package]]
+name = "shared"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[[package]]
+name = "shared"
+version = "1.0.0"
+source = "registry+https://registry.invalid/index"
+
+[[package]]
+name = "shared"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+
+[[package]]
+name = "git-crate"
+version = "0.1.0"
+source = "git+https://example.invalid/source?branch=main#1111111111111111111111111111111111111111"
+
+[[package]]
+name = "local"
+version = "0.1.0"

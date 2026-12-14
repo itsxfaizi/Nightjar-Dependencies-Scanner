@@ -1,0 +1,19 @@
+{
+  "modified": "2026-01-01T00:00:00Z",
+  "published": "2026-01-01T00:00:00Z",
+  "schema_version": "1.5.0",
+  "id": "MAL-2026-0001",
+  "summary": "Synthetic inert held-out npm malware fixture",
+  "details": "Synthetic M08 held-out fixture; not a real package or advisory.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "demo-pkg"
+      },
+      "versions": [
+        "1.2.3"
+      ]
+    }
+  ]
+}

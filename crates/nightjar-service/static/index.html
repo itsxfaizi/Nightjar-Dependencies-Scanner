@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nightjar dependency scanner</title>
+  <meta name="description" content="Evidence-backed dependency analysis for public GitHub repositories with commit-pinned lockfiles and explicit coverage.">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" focusable="false">
+          <path class="nj-facet-mid" d="M2 14C6 8 11 7 15 12L21 4L19 13L26 15L18 16L20 22L13 18L8 21L9 16L2 17Z" />
+        </svg>
+        <span class="brand-copy">
+          <span class="brand-name">Nightjar</span>
+          <span class="brand-sub">dependency scanner</span>
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <section class="intro" aria-labelledby="scan-title">
+      <div class="intro-copy">
+        <h1 id="scan-title">Find what hides in your dependencies.</h1>
+        <p class="lede">Check dependencies for known advisories and published malware at a pinned commit. The report shows gaps in coverage.</p>
+        <p class="scope-line">Supports <code>Cargo.lock</code> v3/v4 and <code>package-lock.json</code> v2/v3. Scans do not execute repository code.</p>
+      </div>
+
+      <div class="scan-card">
+        <form id="scan-form" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="repository">Repository URL</label>
+              <input id="repository" name="repository" type="url" inputmode="url" autocomplete="url" spellcheck="false" required aria-describedby="repository-help repository-error">
+              <p id="repository-help" class="hint">Use a public <code>https://github.com/owner/repo</code> URL.</p>
+              <p id="repository-error" class="error" hidden></p>
+            </div>
+
+            <div class="field">
+              <label for="commit">Commit SHA <span class="optional">(optional)</span></label>
+              <input id="commit" name="commit" type="text" inputmode="latin" autocomplete="off" spellcheck="false" pattern="[0-9a-fA-F]{40}" aria-describedby="commit-help commit-error" placeholder="40-character commit SHA">
+              <p id="commit-help" class="hint">Omit to resolve the default branch head once.</p>
+              <p id="commit-error" class="error" hidden></p>
+            </div>
+
+            <button id="scan-submit" type="submit" class="primary">
+              <span id="scan-submit-text">Scan repository</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </form>
+
+        <p id="status" class="status" role="status" aria-live="polite" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="status-text">Checking GitHub and advisory metadata.</span>
+        </p>
+        <div id="scan-error" class="error" role="alert" hidden></div>
+      </div>
+    </section>
+
+    <section id="results" class="results" aria-labelledby="results-title" hidden>
+      <h2 id="results-title" tabindex="-1">Scan result</h2>
+      <div id="report"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Scanner limits: 8 KiB requests · 64 lockfiles · 25,000 occurrences · 32 MiB reports. Heuristics are not evaluated.</p>
+  </footer>
+  <noscript><p class="wrap noscript">This triage console requires JavaScript.</p></noscript>
+</body>
+</html>

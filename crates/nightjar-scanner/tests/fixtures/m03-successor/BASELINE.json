@@ -1,0 +1,67 @@
+{
+  "baseline_id": "m03-successor-ghsa-2025-08-12",
+  "advisory_id": "GHSA-p6mc-m468-83gw",
+  "aliases": [
+    "CVE-2020-8203"
+  ],
+  "source": {
+    "repository": "github/advisory-database",
+    "commit": "95c688698ee6767a611e157d7329d11f3e0a1f4b",
+    "path": "advisories/github-reviewed/2020/07/GHSA-p6mc-m468-83gw/GHSA-p6mc-m468-83gw.json",
+    "url": "https://raw.githubusercontent.com/github/advisory-database/95c688698ee6767a611e157d7329d11f3e0a1f4b/advisories/github-reviewed/2020/07/GHSA-p6mc-m468-83gw/GHSA-p6mc-m468-83gw.json",
+    "retrieved_at": "2026-12-11T00:00:00Z",
+    "retrieval": "curl --noproxy '*' -fsSL <source.url> -o GHSA-p6mc-m468-83gw.json",
+    "license": "CC-BY-4.0",
+    "license_url": "https://github.com/github/advisory-database#license"
+  },
+  "historical": {
+    "sha256": "776af84b6a0ec10872e0ccc26308f3febba55d4e31c5e024de6ad0180aa7b96d",
+    "modified": "2025-08-12T21:56:17.174859Z",
+    "status": "original bytes unavailable; historical PASS recorded, not reproduced",
+    "note": "No recovery attempt was continued for this successor-baseline pass."
+  },
+  "successor": {
+    "sha256": "3c0edf5556b7771a7bba4ec53f05abf701299c1916be6907b1b6671f88c51ed5",
+    "size": 5192,
+    "modified": "2025-08-12T21:43:38Z",
+    "published": "2020-07-15T19:15:48Z",
+    "schema_version": "1.4.0",
+    "zip_sha256": "ae597cee9c045efa286bf3078a7cc2a7c6e44cd5a6e881f170b50f50dc18b0c4",
+    "zip_member_sha256": "3c0edf5556b7771a7bba4ec53f05abf701299c1916be6907b1b6671f88c51ed5",
+    "comparator_sha256": "9b53724fc143570044aa16aa7f1df7b0335febf7359f2fd8c256322b6db935c6",
+    "comparator_path_scrub": "source.path set to lower/package-lock.json; result tuples and all other hashes unchanged"
+  },
+  "lockfiles": {
+    "lower/package-lock.json": {
+      "sha256": "94fd37733ebec8c293003548c7d9ad042d0293dcead4b54965b5f9aaee153880",
+      "lodash": "4.17.18"
+    },
+    "boundary/package-lock.json": {
+      "sha256": "02083bcd8d65607719d09b11e9bccd42440fd132524889e1595953f81c30a096",
+      "lodash": "4.17.19"
+    }
+  },
+  "expected": {
+    "independent_source": "advisory npm lodash ECOSYSTEM range introduced 3.7.0, fixed 4.17.19",
+    "affected": [
+      {
+        "name": "lodash",
+        "version": "4.17.18",
+        "id": "GHSA-p6mc-m468-83gw",
+        "fixed": "4.17.19"
+      }
+    ],
+    "unaffected": [
+      {
+        "name": "lodash",
+        "version": "4.17.19"
+      }
+    ]
+  },
+  "comparator": {
+    "tool": "OSV-Scanner v2.7.1",
+    "release_sha256": "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
+    "command": "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=<corpus>/cache <osv-scanner> scan source --offline --format=json --lockfile <corpus>/lower/package-lock.json --lockfile <corpus>/boundary/package-lock.json"
+  },
+  "relationship": "Different immutable GitHub Advisory Database revision from the unavailable historical OSV details bytes. It preserves the same lodash range and finding tuple; it is not claimed to reproduce historical bytes."
+}

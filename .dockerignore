@@ -1,0 +1,11 @@
+*
+!Cargo.toml
+!Cargo.lock
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!THIRD_PARTY_NOTICES.csv
+!crates/
+!container/vendor/
+!container/vendor/**
+!container/licenses/
+!container/licenses/**

@@ -1,0 +1,29 @@
+{
+  "modified": "2026-01-01T00:00:00Z",
+  "published": "2026-01-01T00:00:00Z",
+  "schema_version": "1.5.0",
+  "id": "GHSA-m08-0003",
+  "summary": "Synthetic inert held-out unsupported-range fixture",
+  "details": "Synthetic M08 held-out fixture; not a real package or advisory.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "git-pkg"
+      },
+      "ranges": [
+        {
+          "type": "GIT",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        "1.0.0"
+      ]
+    }
+  ]
+}
