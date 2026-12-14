@@ -1,5 +1,4 @@
 import {
-	type Ref,
 	type SubmitEvent,
 	useEffect,
 	useLayoutEffect,
@@ -7,20 +6,13 @@ import {
 	useState,
 } from "react";
 import { requestScan, type ScanOutcome } from "../../api/scan-client";
-import type { ReportStatus, ScanReport } from "../../api/scan-contract";
+import { ReportView } from "../report/ReportView";
 import { type FieldErrors, validateScan } from "./validation";
 
 type View =
 	| { kind: "idle" | "loading" }
 	| { kind: "invalid"; errors: FieldErrors }
 	| ScanOutcome;
-
-const REPORT_LABEL: Record<ReportStatus, string> = {
-	complete: "Complete scan",
-	partial: "Partial — incomplete coverage",
-	unsupported: "No supported lockfiles were processed",
-	failed: "The scan failed or coverage cannot be trusted",
-};
 
 function recoveryHint(status: number): string | undefined {
 	switch (status) {
@@ -292,7 +284,7 @@ export function ScanPage() {
 					</div>
 				</section>
 				{view.kind === "success" && (
-					<ScanReceipt report={view.report} titleRef={resultTitle} />
+					<ReportView report={view.report} titleRef={resultTitle} />
 				)}
 			</main>
 			<footer className="site-footer wrap">
@@ -302,29 +294,5 @@ export function ScanPage() {
 				</p>
 			</footer>
 		</>
-	);
-}
-
-function ScanReceipt({
-	report,
-	titleRef,
-}: {
-	report: ScanReport;
-	titleRef: Ref<HTMLHeadingElement>;
-}) {
-	return (
-		<section
-			id="results"
-			className="scan-receipt"
-			aria-labelledby="results-title"
-		>
-			<h2 id="results-title" tabIndex={-1} ref={titleRef}>
-				Scan result
-			</h2>
-			<p>{REPORT_LABEL[report.status]}</p>
-			<p>
-				{report.ingestion.repository} · <code>{report.ingestion.commit}</code>
-			</p>
-		</section>
 	);
 }

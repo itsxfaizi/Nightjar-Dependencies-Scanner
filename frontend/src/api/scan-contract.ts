@@ -1,11 +1,27 @@
+import {
+	arrayOf,
+	type Coverage,
+	type Graph,
+	type Issue,
+	isCount,
+	isCoverage,
+	isGraph,
+	isHash,
+	isIssue,
+	isRecord,
+} from "./report-fields.ts";
+
+export { isRecord } from "./report-fields.ts";
+
 export type ScanRequest = { repository: string; commit?: string };
 export type ReportStatus = "complete" | "partial" | "unsupported" | "failed";
 type Entries<K extends string> = Record<K, unknown[]>;
 
-type Lockfile = {
+export type Lockfile = {
 	path: string;
 	blob: string;
-	parsed: Entries<"packages" | "manifests" | "issues"> & {
+	parsed: Entries<"packages" | "manifests"> & {
+		issues: Issue[];
 		ecosystem: string;
 		status: string;
 		version: number | null;
@@ -22,7 +38,7 @@ type Intelligence =
 			evidence_sha256: string;
 			result: {
 				provider: string;
-				packages: unknown[];
+				packages: Coverage[];
 				input_incomplete: boolean;
 			};
 	  };
@@ -31,7 +47,8 @@ export type ScanReport = {
 	schema_version: 1;
 	scanner_version: string;
 	status: ReportStatus;
-	ingestion: Entries<"files" | "issues"> & {
+	ingestion: Entries<"files"> & {
+		issues: Issue[];
 		repository: string;
 		commit: string;
 		tree: string;
@@ -40,22 +57,12 @@ export type ScanReport = {
 	};
 	lockfiles: Lockfile[];
 	intelligence: Intelligence;
-	graph:
-		| (Entries<
-				"nodes" | "edges" | "roots" | "affected" | "paths" | "issues"
-		  > & {
-				complete: boolean;
-		  })
-		| null;
+	graph: Graph | null;
 	heuristics: string;
 	severity: string;
 	confidence: string;
 	runtime_reachability: string;
 };
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 export function isCommit(value: unknown): value is string {
 	return (
@@ -97,10 +104,6 @@ function isStatus(value: unknown): value is ReportStatus {
 	);
 }
 
-function isCount(value: unknown): value is number {
-	return typeof value === "number" && Number.isInteger(value) && value >= 0;
-}
-
 function hasArrays<K extends string>(
 	object: Record<string, unknown>,
 	keys: readonly K[],
@@ -122,7 +125,8 @@ function isLockfile(value: unknown): value is Lockfile {
 		typeof parsed.status === "string" &&
 		(parsed.version === null || isCount(parsed.version)) &&
 		isCount(parsed.omitted_issues) &&
-		hasArrays(parsed, ["packages", "manifests", "issues"])
+		hasArrays(parsed, ["packages", "manifests"]) &&
+		arrayOf(parsed.issues, isIssue)
 	);
 }
 
@@ -134,17 +138,15 @@ function isIntelligence(value: unknown): value is Intelligence {
 		value.status === "available" &&
 		typeof value.snapshot === "string" &&
 		typeof value.snapshot_provenance === "string" &&
-		typeof value.evidence_sha256 === "string" &&
-		value.evidence_sha256.length === 64 &&
-		!/[^0-9a-f]/.test(value.evidence_sha256) &&
+		isHash(value.evidence_sha256) &&
 		isRecord(result) &&
 		typeof result.provider === "string" &&
 		typeof result.input_incomplete === "boolean" &&
-		Array.isArray(result.packages)
+		arrayOf(result.packages, isCoverage)
 	);
 }
 
-// Report internals consumed by the next milestone stay opaque until their own decoders exist.
+// Decode the fields consumed by the report. Unrendered payloads stay opaque.
 export function isScanReport(value: unknown): value is ScanReport {
 	if (!isRecord(value) || value.schema_version !== 1 || !isStatus(value.status))
 		return false;
@@ -157,21 +159,12 @@ export function isScanReport(value: unknown): value is ScanReport {
 		isCommit(ingestion.tree) &&
 		isStatus(ingestion.status) &&
 		isCount(ingestion.omitted_issues) &&
-		hasArrays(ingestion, ["files", "issues"]) &&
+		Array.isArray(ingestion.files) &&
+		arrayOf(ingestion.issues, isIssue) &&
 		Array.isArray(value.lockfiles) &&
 		value.lockfiles.every(isLockfile) &&
 		isIntelligence(value.intelligence) &&
-		(graph === null ||
-			(isRecord(graph) &&
-				typeof graph.complete === "boolean" &&
-				hasArrays(graph, [
-					"nodes",
-					"edges",
-					"roots",
-					"affected",
-					"paths",
-					"issues",
-				]))) &&
+		(graph === null || isGraph(graph)) &&
 		typeof value.heuristics === "string" &&
 		typeof value.severity === "string" &&
 		typeof value.confidence === "string" &&

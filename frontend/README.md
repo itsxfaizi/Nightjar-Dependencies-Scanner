@@ -2,7 +2,7 @@
 
 This development preview uses the Nocturnal Precision color, typography, spacing and focus styles from the approved baseline. The header uses the supplied mask artwork, cropped and resized to a local PNG. The supplied interface board guides later visual work. Its sample findings, scan steps, severity, and confidence labels do not define scanner capabilities.
 
-The existing Rust service still serves the vanilla scanner. The React preview contains the brand and functional scan form. A successful request retains the validated report and displays a receipt. Findings and report rendering are the next milestone.
+The existing Rust service still serves the vanilla scanner. The React preview contains the brand, scan form, and complete report view. Axum still serves the original UI. Static asset integration is a separate milestone.
 
 ## Build and test
 
@@ -42,8 +42,16 @@ Against public baseline `a48df38`, a clean install with an empty npm cache repro
 
 ## Scan form verification
 
-The scan form mirrors Axum's repository and commit rules after UI trimming, rejects URL queries, fragments and clone suffixes before sending, and submits a same-origin JSON request. The API client checks the v1 envelope and section containers. Findings, paths and other nested entries remain opaque until their renderers can decode them.
+The scan form mirrors Axum's repository and commit rules after UI trimming, rejects URL queries, fragments and clone suffixes before sending, and submits a same-origin JSON request. The API client checks the v1 envelope and the nested fields used in the report. Payloads that the UI does not read stay opaque.
 
 The browser waits up to 36 seconds. Cancel ends the browser wait. It does not promise that Axum stopped work. No scan is automatically retried. A valid Retry-After value on HTTP 429 or 503 is displayed, bounded to 300 seconds. A cancelled or superseded response cannot replace the current state.
 
 `npm test` covers validator and decoder units, HTTP integration with real loopback responses, and the built React page under the unchanged CSP. It checks errors 400/422/429/502/503/504, timeout during body read, connection loss, malformed JSON, request abortion, duplicate submit protection, and error recovery. Chromium checks keyboard operation and focus, horizontal overflow at 390 CSS px, and the light and dark logo treatment. The live check through Vite and unchanged Axum returned a partial v1 report at ripgrep commit `3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f`. Six invalid inputs were rejected by both frontend validation and Axum.
+
+## Report rendering verification
+
+The report preserves status and coverage independently. A zero-finding report only says “No matching advisories” with complete report, ingestion and graph coverage, available intelligence, and no advisory gaps. A skipped entry shows its own package identity and “Not sent”. Paths are associated with an advisory and its exact affected occurrence, including when two package versions share an advisory ID.
+
+`npm test` replays the original UI fixture and exercises every report status, both zero-finding cases, advisory evidence, missing fix versions, withdrawn advisories, graph limits, and hostile strings under the original CSP. Keyboard tests cover fragment targets, disclosure, and pager focus. Screenshots were reviewed at 1440 × 960 and 390 × 844 in dark and light. A live scan on unchanged Axum decoded 85 coverage entries at the pinned ripgrep commit.
+
+The headless Chrome 159 production build was measured over three local runs with an 11,482,110-byte fixture, 25,000 coverage entries and graph nodes, 256 findings, and 128 paths. The interval from starting the local response to the second animation frame was 253–307 ms. Observed long tasks were 55–65 ms in these runs. The initial report mounted 460 elements, including 20 finding cards and zero detailed coverage entries. Opening coverage mounted 20 entries at a time. Paging took 23–31 ms for findings and opening coverage took 32–71 ms. Native disclosure and 20-item pages kept the DOM bounded without a virtualization dependency.

@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { report, repo, sha } from "./fixtures.mjs";
+import { baselineReport, largeReport, mixedReport, zeroReport } from "./report-fixtures.mjs";
 
 const profile = await mkdtemp(join(tmpdir(), "nightjar-chrome-"));
 const screenshots = process.env.NIGHTJAR_SCREENSHOTS;
@@ -123,7 +124,7 @@ try {
     assert.equal(await evaluate("getComputedStyle(document.documentElement).colorScheme"), mode);
     assert.equal(await evaluate('getComputedStyle(document.querySelector(".brand-mark")).filter'),
       mode === "light" ? "invert(1) hue-rotate(180deg)" : "none");
-    assert.deepEqual(await evaluate("[innerWidth,document.documentElement.scrollWidth]"), [width, width]);
+    assert.deepEqual(await evaluate("[innerWidth,document.documentElement.scrollWidth === document.documentElement.clientWidth]"), [width, true]);
   }
   async function shot(name) {
     if (!screenshots) return;
@@ -217,8 +218,123 @@ try {
   assert.equal(await evaluate('document.querySelector("#scan-error").textContent'), "");
   final.respond(200, { ...report, schema_version: 99 });
   await alert("invalid or unsupported report");
+  async function showReport(payload) {
+    const index = requests.length;
+    await evaluate('document.querySelector("#scan-submit").focus(); true');
+    await key("Enter", 13);
+    const response = await request(index);
+    await evaluate("window.reportStart = performance.now(); true");
+    response.respond(200, payload);
+    await poll(() => evaluate('document.activeElement.id === "results-title"'), "new report focus");
+  }
+
+  const reportText = () => evaluate('document.querySelector("#report").textContent');
+  await showReport(baselineReport);
+  let text = await reportText();
+  for (const value of [
+    "Partial — incomplete coverage · 1 finding (1 vulnerability)",
+    "4 coverage entries: 0 queried, 2 skipped, 1 incomplete, 1 failed. 4 gaps require review.",
+    "revision mismatch for RUSTSEC-0000-0001", "RUSTSEC-0000-0001 (modified 2025-01-02T03:04:05Z)",
+    "depth_limited — the depth limit was reached", "path_limit — the path limit was reached",
+    "unsupported_field · checksum (Cargo.lock)", "Explicit unknowns",
+    "Severity: unknown", "Confidence: unknown", "Runtime reachability: unknown", "Heuristics: not evaluated",
+    "blob " + "c".repeat(40), "Tree " + "b".repeat(40),
+  ]) assert.ok(text.includes(value), value);
+  assert.ok(text.includes('<img src=x onerror=window.__xss=1>'));
+  assert.equal(await evaluate('Boolean(document.querySelector("#report img")) || window.__xss === 1'), false);
+  const baseline = await evaluate(`[...document.querySelectorAll(".coverage-entry")].map(node =>
+    Object.fromEntries([...node.querySelectorAll("dt")].map(dt => [dt.textContent,dt.nextElementSibling.textContent])))`);
+  assert.equal(baseline[0].Package, "skipped-pkg@1.2.3");
+  assert.equal(baseline[0].Query, "Not sent");
+  assert.equal(baseline[1].Query, "crates.io:serde@1.0.0");
+  assert.equal(baseline[1].Package, "serde@1.0.0 (from query)");
+  assert.equal(baseline[3].Package, "Unavailable");
+
+  for (const name of ["complete", "partial", "unsupported", "failed"]) {
+    await showReport(zeroReport(name));
+    text = await reportText();
+    assert.ok(text.includes("0 findings"));
+    assert.equal(text.includes("No matching advisories"), name === "complete");
+    assert.equal(text.includes("No findings recorded"), name !== "complete");
+    if (name !== "complete") assert.match(text, /Vulnerability status remains uncertain/);
+    if (name === "unsupported") assert.match(text, /Unsupported — no supported inputs/);
+    if (name === "failed") assert.match(text, /Failed — no trustworthy result/);
+  }
+
+  await showReport(mixedReport());
+  text = await reportText();
+  for (const value of [
+    "3 findings (1 published malware, 2 vulnerabilities)", "No fixed versions recorded",
+    "from advisory metadata; not a verified upgrade", "ALIAS-MAL-1",
+    "parse issue(s) omitted", "3 ingestion issue(s) omitted", "some/Cargo.lock",
+  ]) assert.ok(text.includes(value), value);
+  assert.ok(!text.includes("not-actually-queried"));
+  await evaluate('document.querySelector(".banner-link").focus(); true');
+  await key("Enter", 13);
+  assert.equal(await evaluate("document.activeElement.id"), "advisory-coverage");
+  const firstFinding = 'document.querySelector(".finding")';
+  await evaluate(firstFinding + '.querySelector("summary").focus(); true');
+  await key("Enter", 13);
+  await poll(() => evaluate(firstFinding + '.textContent.includes("Cargo.lock · serde-second")'), "keyboard disclosure of both occurrences");
+  for (const label of ["Source records", "Dependency paths"]) {
+    await evaluate(`[...${firstFinding}.querySelectorAll("summary")].find(node => node.textContent.startsWith(${JSON.stringify(label)})).focus(); true`);
+    await key("Enter", 13);
+  }
+  await poll(() => evaluate(firstFinding + '.querySelectorAll(".path").length === 2'), "affected paths");
+  text = await evaluate(firstFinding + ".textContent");
+  assert.match(text, /SHA-256 a{64}/);
+  assert.match(text, /SEMVER · introduced 0 · fixed 1.0.1/);
+  assert.doesNotMatch(text, /serde@0.9.0/);
+  for (const [name, width, height] of [["desktop", 1440, 960], ["mobile", 390, 844]]) {
+    for (const mode of ["dark", "light"]) {
+      await theme(width, height, mode);
+      await evaluate('document.querySelector("#results").scrollIntoView(); true');
+      await shot(`${name}-${mode}-report`);
+    }
+  }
+
+  await theme(1440, 960, "dark");
+  const large = largeReport();
+  await evaluate(`window.reportTasks = [];
+    new PerformanceObserver(list => window.reportTasks.push(...list.getEntries().map(task =>
+      [task.startTime, task.duration]))).observe({type:"longtask"}); true`);
+  const measurements = [];
+  for (let run = 0; run < 3; run++) {
+    await showReport(large);
+    const initial = await evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() =>
+      resolve({ms: Math.round(performance.now() - window.reportStart),
+        nodes: document.querySelectorAll("#report *").length,
+        findings: document.querySelectorAll(".finding").length,
+        coverage: document.querySelectorAll(".coverage-entry").length,
+        longestTaskMs: Math.max(0, ...window.reportTasks.filter(([time]) =>
+          time >= window.reportStart).map(([, duration]) => duration))}))))`);
+    assert.equal(initial.findings, 20);
+    assert.equal(initial.coverage, 0);
+    assert.ok(initial.nodes < 1500, JSON.stringify(initial));
+    assert.match(await reportText(), /25000 coverage entries: 25000 queried/);
+    assert.match(await reportText(), /fixture-1@1.0.0/);
+
+    await evaluate(`window.pageStart = performance.now();
+      document.querySelector('[aria-label="Next findings page"]').click(); true`);
+    await poll(() => evaluate('document.activeElement.textContent.includes("Findings: 21–40 of 256")'), "findings pager focus");
+    assert.match(await reportText(), /fixture-21@1.0.0/);
+    const findingPageMs = await evaluate("Math.round(performance.now() - window.pageStart)");
+
+    await evaluate(`window.pageStart = performance.now();
+      document.querySelector('[aria-labelledby="advisory-coverage"] summary').focus(); true`);
+    await key("Enter", 13);
+    await poll(() => evaluate('document.querySelectorAll(".coverage-entry").length === 20'), "limit coverage rows");
+    const coverageOpenMs = await evaluate("Math.round(performance.now() - window.pageStart)");
+    await evaluate(`document.querySelector('[aria-label="Next coverage entries page"]').focus(); true`);
+    await key("Enter", 13);
+    await poll(() => evaluate('document.activeElement.textContent.includes("Coverage entries: 21–40 of 25000")'), "coverage pager focus");
+    assert.equal(await evaluate('document.querySelectorAll(".coverage-entry").length'), 20);
+    assert.ok(await evaluate('document.querySelectorAll("#report *").length') < 2600);
+    measurements.push({ ...initial, findingPageMs, coverageOpenMs });
+  }
+  console.log("LARGE REPORT", JSON.stringify({ bytes: Buffer.byteLength(JSON.stringify(large)), runs: measurements }));
   assert.deepEqual(browserErrors, []);
-  console.log("PASS browser: themes, keyboard, focus, validation, duplicate guard, cancellation, retry, CSP");
+  console.log("PASS browser: scan lifecycle, report semantics, paths, disclosures, keyboard, paging, themes and CSP");
 } finally {
   socket?.close();
   server.closeAllConnections();
@@ -228,5 +344,5 @@ try {
     chrome.kill();
     await exited;
   }
-  await rm(profile, { recursive: true, force: true });
+  await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

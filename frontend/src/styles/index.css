@@ -3,6 +3,7 @@
 @import "tailwindcss/utilities.css" layer(utilities) source("../");
 @import "./tokens.css";
 @import "./scan.css";
+@import "./report.css";
 
 * {
   box-sizing: border-box;
