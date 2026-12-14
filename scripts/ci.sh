@@ -31,7 +31,7 @@ run cargo build --offline --locked --release -p nightjar-service
 run scripts/shutdown_smoke.sh
 run python3 scripts/check_doc_links.py --self-test
 run python3 scripts/check_doc_links.py
-run scripts/ui_regression.py
+run python3 scripts/ui_regression.py
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   run git diff --check
 else
