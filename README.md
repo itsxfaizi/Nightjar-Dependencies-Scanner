@@ -38,9 +38,11 @@ The findings screenshot uses synthetic example data. Package names, advisory IDs
 
 ### Run from source
 
-Requires Rust `1.100.1`.
+Requires Rust `1.100.1`, Node `24.24.0`, and npm `11.21.3` for the build.
 
 ```sh
+npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+npm --prefix frontend run build
 cargo run --locked -p nightjar-service
 ```
 
@@ -71,6 +73,7 @@ docker run --rm \
 ```
 
 The hourly admission budget is a conservative example, not a guaranteed sustainable provider quota.
+The image embeds frontend assets in the Rust binary. Node and npm are used only in the build stage.
 
 This source publication does not include a prebuilt container image or a hosted service.
 

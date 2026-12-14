@@ -1,20 +1,18 @@
 //! Static UI assets and shared response headers.
 
 use axum::body::Body;
-use axum::extract::Request;
-use axum::http::header;
+use axum::extract::{OriginalUri, Request};
+use axum::http::{StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response as ApiResponse};
 
-const INDEX: &str = include_str!("../static/index.html");
-const APP_JS: &str = include_str!("../static/app.js");
-const STYLES: &str = include_str!("../static/styles.css");
+include!(concat!(env!("OUT_DIR"), "/frontend.rs"));
 
-fn asset(content_type: &'static str, body: &'static str) -> ApiResponse {
+fn asset(content_type: &'static str, cache: &'static str, body: &'static [u8]) -> ApiResponse {
     (
         [
             (header::CONTENT_TYPE, content_type),
-            (header::CACHE_CONTROL, "no-store"),
+            (header::CACHE_CONTROL, cache),
         ],
         Body::from(body),
     )
@@ -22,15 +20,18 @@ fn asset(content_type: &'static str, body: &'static str) -> ApiResponse {
 }
 
 pub async fn index() -> ApiResponse {
-    asset("text/html; charset=utf-8", INDEX)
+    asset("text/html; charset=utf-8", "no-store", INDEX)
 }
 
-pub async fn app_js() -> ApiResponse {
-    asset("text/javascript; charset=utf-8", APP_JS)
+pub async fn hashed_asset(OriginalUri(uri): OriginalUri) -> ApiResponse {
+    match ASSETS.iter().find(|(path, _, _)| *path == uri.path()) {
+        Some((_, mime, body)) => asset(mime, "public, max-age=31536000, immutable", body),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
-pub async fn styles() -> ApiResponse {
-    asset("text/css; charset=utf-8", STYLES)
+pub async fn frontend_notices() -> ApiResponse {
+    asset("text/plain; charset=utf-8", "no-store", NOTICES)
 }
 
 /// Add security headers to every response without touching route bodies.

@@ -11,6 +11,7 @@ import { baselineReport, largeReport, mixedReport, zeroReport } from "./report-f
 
 const profile = await mkdtemp(join(tmpdir(), "nightjar-chrome-"));
 const screenshots = process.env.NIGHTJAR_SCREENSHOTS;
+const axumOrigin = process.env.NIGHTJAR_AXUM_ORIGIN;
 const csp = "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 assert.ok((await readFile("../crates/nightjar-service/src/ui.rs", "utf8")).includes(csp));
 const requests = [];
@@ -36,6 +37,19 @@ const server = createServer(async (req, res) => {
   }
   const asset = req.url?.match(/^\/assets\/[a-zA-Z0-9_-]+\.(js|css|png)$/);
   const path = req.url === "/" ? "/index.html" : asset?.[0];
+  if (axumOrigin && path && req.method === "GET") {
+    // In Axum mode only scan responses are fixtures. Forward the shell and
+    // every asset with the headers emitted by the production binary.
+    try {
+      const upstream = await fetch(new URL(req.url, axumOrigin), { redirect: "error" });
+      const headers = Object.fromEntries([...upstream.headers].filter(([name]) =>
+        !["connection", "keep-alive", "transfer-encoding"].includes(name)));
+      res.writeHead(upstream.status, headers).end(Buffer.from(await upstream.arrayBuffer()));
+    } catch {
+      res.writeHead(502).end();
+    }
+    return;
+  }
   const type = asset
     ? { js: "text/javascript", css: "text/css", png: "image/png" }[asset[1]]
     : "text/html";
@@ -82,8 +96,10 @@ try {
   let nextId = 0;
   const pending = new Map();
   const browserErrors = [];
+  const seenUrls = new Set();
   socket.addEventListener("message", ({ data }) => {
     const event = JSON.parse(data);
+    if (event.method === "Network.requestWillBeSent") seenUrls.add(event.params.request.url);
     if (event.method === "Runtime.exceptionThrown" ||
         (event.method === "Log.entryAdded" && event.params.entry.source === "security")) {
       browserErrors.push(event.params);
@@ -140,8 +156,30 @@ try {
   await call("Log.enable");
   await call("Runtime.enable");
   await call("Page.enable");
-  await call("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/` });
-  await poll(() => evaluate('Boolean(document.querySelector("#scan-form"))'), "React form");
+  await call("Network.enable");
+  if (axumOrigin) {
+    await call("Page.navigate", { url: axumOrigin });
+    await poll(() => evaluate('Boolean(document.querySelector("#scan-form"))'), "production Axum form");
+    if (process.env.NIGHTJAR_LIVE_BROWSER_SCAN === "1") {
+      await fill("repository", "https://github.com/BurntSushi/ripgrep");
+      const pinned = "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f";
+      await fill("commit", pinned);
+      await key("Enter", 13);
+      const deadline = Date.now() + 38_000;
+      let observed = "";
+      while (!observed && Date.now() < deadline) {
+        await delay(100);
+        observed = await evaluate('document.querySelector("#results")?.textContent || document.querySelector("#scan-error")?.textContent || ""');
+      }
+      assert.match(observed, new RegExp(pinned));
+      assert.match(observed, /advisory coverage/i);
+      console.log("PASS live pinned scan submitted from the Axum-served React page");
+    }
+  }
+  const fixtureOrigin = `http://127.0.0.1:${server.address().port}`;
+  await call("Page.navigate", { url: fixtureOrigin });
+  await poll(() => evaluate(`location.origin === ${JSON.stringify(fixtureOrigin)} &&
+    Boolean(document.querySelector("#scan-form"))`), "React form");
   for (const [name, width, height] of [["desktop", 1440, 960], ["mobile", 390, 844]]) {
     for (const mode of ["dark", "light"]) {
       await theme(width, height, mode);
@@ -218,6 +256,14 @@ try {
   assert.equal(await evaluate('document.querySelector("#scan-error").textContent'), "");
   final.respond(200, { ...report, schema_version: 99 });
   await alert("invalid or unsupported report");
+
+  const providerFailure = requests.length;
+  await key("Enter", 13);
+  (await request(providerFailure)).respond(502, {
+    error: "upstream_error", message: "The repository service could not be reached.",
+  });
+  await alert("upstream_error");
+  assert.equal(await evaluate('document.querySelector("#results") === null'), true);
   async function showReport(payload) {
     const index = requests.length;
     await evaluate('document.querySelector("#scan-submit").focus(); true');
@@ -334,6 +380,9 @@ try {
   }
   console.log("LARGE REPORT", JSON.stringify({ bytes: Buffer.byteLength(JSON.stringify(large)), runs: measurements }));
   assert.deepEqual(browserErrors, []);
+  const allowed = new Set([fixtureOrigin, axumOrigin]);
+  assert.deepEqual([...seenUrls].filter(url => /^https?:/.test(url) && !allowed.has(new URL(url).origin)), []);
+  if (axumOrigin) console.log("PASS production Axum assets, CSP and local-only browser requests");
   console.log("PASS browser: scan lifecycle, report semantics, paths, disclosures, keyboard, paging, themes and CSP");
 } finally {
   socket?.close();

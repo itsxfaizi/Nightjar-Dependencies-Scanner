@@ -2,7 +2,7 @@
 
 This development preview uses the Nocturnal Precision color, typography, spacing and focus styles from the approved baseline. The header uses the supplied mask artwork, cropped and resized to a local PNG. The supplied interface board guides later visual work. Its sample findings, scan steps, severity, and confidence labels do not define scanner capabilities.
 
-The existing Rust service still serves the vanilla scanner. The React preview contains the brand, scan form, and complete report view. Axum still serves the original UI. Static asset integration is a separate milestone.
+Axum serves the compiled React scan form and report from its binary. The original UI files remain the baseline regression fixture.
 
 ## Build and test
 
@@ -18,7 +18,7 @@ npm test
 
 Run `npm run dev` from this directory. Vite binds to loopback and forwards the exact `/api/scan` URL to Axum on `127.0.0.1:3000`. Run the existing service on that address to exercise the proxy.
 
-Vite emits `dist/index.html` and hashed same-origin assets below `dist/assets/`. The built page uses external JS, CSS and PNG files. The browser smoke serves these files with the exact Axum CSP and checks that React mounts and the local logo and Tailwind are present. Axum integration will embed an allowlisted set of files with their correct MIME types. The current Rust binary is the fallback throughout this milestone.
+Vite emits `dist/index.html` and hashed same-origin assets below `dist/assets/`. The built page uses external JS, CSS and PNG files. The browser smoke serves these files with the exact Axum CSP and checks that React mounts and the local logo and Tailwind are present. The Rust build verifies the source and output inventory and SHA-256 hashes in `dist/.vite/nightjar-assets.json` before embedding an allowlisted set of files. The manifest is build metadata and has no HTTP route.
 
 ## Dependencies and notices
 
@@ -30,7 +30,7 @@ Vite emits `dist/index.html` and hashed same-origin assets below `dist/assets/`.
 | Tailwind, Tailwind Vite plugin | Compile utilities without Preflight | MIT |
 | Biome | TypeScript and JSX lint | MIT OR Apache-2.0 |
 
-Vite emits the original notices for React 19.3.1, React DOM 19.3.1, and Scheduler 0.28.0 in `dist/.vite/license.md`. Keep those notices and [Tailwind's package license](licenses/tailwindcss-MIT.txt) with any distribution of the built assets. Confirm the supplied artwork's redistribution terms before public release.
+Vite emits the original notices for React 19.3.1, React DOM 19.3.1, and Scheduler 0.28.0 in `dist/.vite/license.md`. The build combines those notices with [Tailwind's package license](licenses/tailwindcss-MIT.txt). It also includes the original Rolldown package notices for its emitted bundler helper. Axum serves the bundle at `/licenses/frontend`, and the local container includes a copy. Confirm the supplied artwork's redistribution terms before public release.
 
 Initial lock review on 2026-12-14 covered 113 lock entries. Each has license metadata. The 107 independently fetched entries use the npm registry and SHA-512 integrity. The remaining six are bundled inside the integrity-pinned optional Oxide WASM archive. The lock marks one package with an install script (macOS-only fsevents). Project npm configuration disables lifecycle scripts during install. `npm audit --json` returned zero known findings for the full lock on the audit date.
 
@@ -55,3 +55,35 @@ The report preserves status and coverage independently. A zero-finding report on
 `npm test` replays the original UI fixture and exercises every report status, both zero-finding cases, advisory evidence, missing fix versions, withdrawn advisories, graph limits, and hostile strings under the original CSP. Keyboard tests cover fragment targets, disclosure, and pager focus. Screenshots were reviewed at 1440 × 960 and 390 × 844 in dark and light. A live scan on unchanged Axum decoded 85 coverage entries at the pinned ripgrep commit.
 
 The headless Chrome 159 production build was measured over three local runs with an 11,482,110-byte fixture, 25,000 coverage entries and graph nodes, 256 findings, and 128 paths. The interval from starting the local response to the second animation frame was 253–307 ms. Observed long tasks were 55–65 ms in these runs. The initial report mounted 460 elements, including 20 finding cards and zero detailed coverage entries. Opening coverage mounted 20 entries at a time. Paging took 23–31 ms for findings and opening coverage took 32–71 ms. Native disclosure and 20-item pages kept the DOM bounded without a virtualization dependency.
+
+## Production serving verification
+
+The history-free source tree built from a populated npm and Cargo cache with both
+package managers in offline mode. Two frontend builds produced seven identical
+files, including the source/output manifest and notices. Axum embeds 319,577
+bytes of HTML, JS, CSS, PNG and frontend notices. Missing output, a changed
+source file, or a modified bundle caused an explicit Rust build failure.
+
+On 2026-12-14, `npm audit` returned zero advisories across the 113 locked
+dependencies. The production browser smoke used the existing Axum CSP. A pinned
+ripgrep scan ran against the real API. Complete and incomplete reports, hostile
+text, and provider failures were replayed with fixture responses against
+Axum-served assets. The browser made no HTTP requests outside the two loopback
+test origins. The baseline vanilla regression still runs separately.
+
+The prebuilt image publication hold remains in place. Roll back to the approved
+`a48df38` artifact and its matching proxy configuration if needed.
+
+Local artifact evidence: the source-built binary was 11,564,352 bytes. The
+linux/amd64 container
+`sha256:cf0e0fe9521ffc82b11078dfd25b18a38123b962f9626269ff99292cdd7bf5a9`
+ran as UID/GID 65534 with one 11,463,864-byte Nightjar binary. Its exported
+filesystem contained 1,708 regular files (41,251,408 bytes), including the
+distroless runtime and OS metadata, the CA bundle, and project and third-party
+notices. It contained no Node, npm, Cargo, rustc, or node_modules. All five
+served frontend payloads matched the host build byte for byte. The two Rust
+binaries differ. No byte-for-byte image rebuild claim is made.
+
+Host and container deployment and idle/active TERM/INT checks passed. The
+31 Rust service tests, Clippy, frontend checks and original UI regression passed
+locally. Remote CI was not run for this milestone.

@@ -9,3 +9,17 @@
 !container/vendor/**
 !container/licenses/
 !container/licenses/**
+!frontend/
+!frontend/.npmrc
+!frontend/.nvmrc
+!frontend/index.html
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/src/
+!frontend/src/**
+!frontend/licenses/
+!frontend/licenses/**
+!frontend/scripts/
+!frontend/scripts/build.mjs
