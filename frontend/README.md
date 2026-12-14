@@ -87,3 +87,7 @@ binaries differ. No byte-for-byte image rebuild claim is made.
 Host and container deployment and idle/active TERM/INT checks passed. The
 31 Rust service tests, Clippy, frontend checks and original UI regression passed
 locally. Remote CI was not run for this milestone.
+
+## Final parity verification
+
+See [M6 production frontend verification](VERIFICATION-M6.md).

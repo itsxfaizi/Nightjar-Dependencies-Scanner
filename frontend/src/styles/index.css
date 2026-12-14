@@ -137,3 +137,10 @@ main {
 main:focus {
   outline: none;
 }
+
+@media (max-width: 47.99rem) {
+  .header-inner {
+    padding-block: 0.65rem;
+    gap: 0.25rem 0.75rem;
+  }
+}

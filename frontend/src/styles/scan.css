@@ -269,7 +269,34 @@ input[disabled] {
 
 @media (min-width: 60rem) {
   .intro {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 33rem);
+    gap: 2rem 2.75rem;
+    align-items: center;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  main {
+    padding-block: 1rem 2.25rem;
+  }
+
+  .intro {
+    gap: 0.95rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .intro h1 {
+    font-size: 1.55rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .lede {
+    font-size: 0.94rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .scope-line {
+    font-size: 0.8rem;
   }
 }
 
