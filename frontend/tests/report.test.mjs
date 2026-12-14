@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isScanReport } from "../src/api/scan-contract.ts";
 import { indexPaths, pathsFor, summarizeReport } from "../src/features/report/report-model.ts";
-import { baselineReport, mixedReport, zeroReport } from "./report-fixtures.mjs";
+import { baselineReport, mixedReport, rustLockfileReport, zeroReport } from "./report-fixtures.mjs";
 
 test("represents the original fixture and keeps findings distinct from coverage gaps", () => {
   assert.ok(isScanReport(baselineReport));
@@ -50,6 +50,48 @@ test("rejects malformed fields the report would render", () => {
     report => { report.ingestion.issues = [{ kind: {} }]; },
   ]) {
     const report = mixedReport();
+    mutate(report);
+    assert.equal(isScanReport(report), false);
+  }
+});
+
+test("accepts Rust unsupported lockfile reports on both sides of JavaScript's integer boundary", () => {
+  for (const version of ["9007199254740991", "9007199254740992", "18446744073709551615"]) {
+    const report = rustLockfileReport(`unsupported-${version}`);
+    assert.ok(isScanReport(report), version);
+    assert.equal(report.status, "unsupported");
+    assert.equal(report.lockfiles[0].parsed.issues[0].kind, "unsupported_version");
+    assert.equal(summarizeReport(report).completeCoverage, false);
+  }
+});
+
+test("a Rust mixed-lockfile report keeps the supported lockfile and stays partial", () => {
+  const report = rustLockfileReport("mixed");
+  assert.ok(isScanReport(report));
+  assert.equal(report.status, "partial");
+  assert.deepEqual(report.lockfiles.map(({path, parsed}) => [path, parsed.status, parsed.packages.length]), [
+    ["Cargo.lock", "valid", 1],
+    ["package-lock.json", "unsupported", 0],
+  ]);
+  assert.equal(summarizeReport(report).completeCoverage, false);
+});
+
+test("does not extend the version exception to counters, indexes, or other parse statuses", () => {
+  for (const invalid of [-1, 1.5, "9007199254740992", Infinity, 2 ** 64 + 4096]) {
+    const report = rustLockfileReport("mixed");
+    report.lockfiles[1].parsed.version = invalid;
+    assert.equal(isScanReport(report), false, String(invalid));
+  }
+  for (const mutate of [
+    report => { report.lockfiles[1].parsed.status = "valid"; },
+    report => { report.lockfiles[1].parsed.omitted_issues = 2 ** 53; },
+    report => { report.ingestion.omitted_issues = 2 ** 53; },
+    report => {
+      report.graph = mixedReport().graph;
+      report.graph.paths[0].nodes[0] = 2 ** 53;
+    },
+  ]) {
+    const report = rustLockfileReport("mixed");
     mutate(report);
     assert.equal(isScanReport(report), false);
   }

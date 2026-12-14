@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { report, repo, sha } from "./fixtures.mjs";
-import { baselineReport, largeReport, mixedReport, zeroReport } from "./report-fixtures.mjs";
+import { baselineReport, largeReport, mixedReport, rustLockfileJson, zeroReport } from "./report-fixtures.mjs";
 
 const profile = await mkdtemp(join(tmpdir(), "nightjar-chrome-"));
 const screenshots = process.env.NIGHTJAR_SCREENSHOTS;
@@ -28,9 +28,12 @@ const server = createServer(async (req, res) => {
       body: JSON.parse(Buffer.concat(parts)),
       closed: () => res.destroyed,
       respond(status, value, headers = {}) {
+        this.respondJson(status, JSON.stringify(value), headers);
+      },
+      respondJson(status, body, headers = {}) {
         if (res.destroyed) return;
         res.writeHead(status, { "Content-Type": "application/json", ...headers });
-        res.end(JSON.stringify(value));
+        res.end(body);
       },
     });
     return;
@@ -270,7 +273,8 @@ try {
     await key("Enter", 13);
     const response = await request(index);
     await evaluate("window.reportStart = performance.now(); true");
-    response.respond(200, payload);
+    if (typeof payload === "string") response.respondJson(200, payload);
+    else response.respond(200, payload);
     await poll(() => evaluate('document.activeElement.id === "results-title"'), "new report focus");
   }
 
@@ -306,6 +310,21 @@ try {
     if (name === "unsupported") assert.match(text, /Unsupported — no supported inputs/);
     if (name === "failed") assert.match(text, /Failed — no trustworthy result/);
   }
+
+  await showReport(rustLockfileJson("unsupported-18446744073709551615"));
+  text = await reportText();
+  assert.match(text, /Unsupported — no supported inputs/);
+  assert.match(text, /unsupported_version/);
+  assert.doesNotMatch(text, /184467440737095/);
+
+  await showReport(rustLockfileJson("mixed"));
+  text = await reportText();
+  assert.match(text, /Partial — incomplete coverage/);
+  assert.match(text, /Lockfiles \(2\)/);
+  assert.doesNotMatch(text, /900719925474099/);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll(".lockfile-table tbody tr")].map(row => [
+    row.cells[0].querySelector("code").textContent, row.cells[1].textContent, row.cells[2].textContent,
+  ])`), [["Cargo.lock", "valid", "1"], ["package-lock.json", "unsupported", "0"]]);
 
   await showReport(mixedReport());
   text = await reportText();

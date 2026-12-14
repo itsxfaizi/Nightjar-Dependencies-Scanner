@@ -106,3 +106,14 @@ export function largeReport() {
   });
   return report;
 }
+
+
+// Read the Rust serializer's JSON directly so the fixture retains the u64
+// literal and experiences the same precision boundary as an HTTP response.
+export function rustLockfileJson(name) {
+  return readFileSync(new URL(`./rust-report-fixtures/${name}.json`, import.meta.url), "utf8");
+}
+
+export function rustLockfileReport(name) {
+  return JSON.parse(rustLockfileJson(name));
+}

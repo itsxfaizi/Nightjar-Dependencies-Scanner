@@ -24,7 +24,6 @@ export type Lockfile = {
 		issues: Issue[];
 		ecosystem: string;
 		status: string;
-		version: number | null;
 		omitted_issues: number;
 	};
 };
@@ -111,6 +110,20 @@ function hasArrays<K extends string>(
 	return keys.every((key) => Array.isArray(object[key]));
 }
 
+function isWireLockfileVersion(value: unknown, status: string): boolean {
+	if (value === null || isCount(value)) return true;
+
+	// Rust keeps the original u64 even for unsupported lockfiles. JSON.parse
+	// can round u64::MAX to 2**64; the report view only exposes parse status.
+	return (
+		status === "unsupported" &&
+		typeof value === "number" &&
+		Number.isInteger(value) &&
+		value > Number.MAX_SAFE_INTEGER &&
+		value <= 2 ** 64
+	);
+}
+
 function isLockfile(value: unknown): value is Lockfile {
 	if (
 		!isRecord(value) ||
@@ -123,7 +136,7 @@ function isLockfile(value: unknown): value is Lockfile {
 		isRecord(parsed) &&
 		typeof parsed.ecosystem === "string" &&
 		typeof parsed.status === "string" &&
-		(parsed.version === null || isCount(parsed.version)) &&
+		isWireLockfileVersion(parsed.version, parsed.status) &&
 		isCount(parsed.omitted_issues) &&
 		hasArrays(parsed, ["packages", "manifests"]) &&
 		arrayOf(parsed.issues, isIssue)
