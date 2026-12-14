@@ -12,9 +12,6 @@ if [[ ! -d container/vendor || ! -f .cargo/config.toml ]]; then
   ./scripts/prepare_vendor.sh
 fi
 
-# Source CI: strict license bundle must pass before any build or smoke test.
-run python3 scripts/gen_third_party_notices.py --vendor container/vendor --out THIRD_PARTY_NOTICES.md --license-dir container/licenses/third-party
-
 export CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-true}"
 export IMAGE="${IMAGE:-nightjar-service:r04}"
 
@@ -22,6 +19,9 @@ run() {
   printf '\n== %s ==\n' "$*"
   "$@"
 }
+
+# Source CI: strict license bundle must pass before any build or smoke test.
+run python3 scripts/gen_third_party_notices.py --vendor container/vendor --out THIRD_PARTY_NOTICES.md --license-dir container/licenses/third-party
 
 run cargo fmt --all -- --check
 run cargo clippy --offline --locked --workspace --all-targets --all-features -- -D warnings
