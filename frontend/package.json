@@ -10,7 +10,7 @@
     "lint": "biome lint .",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
-    "test": "python3 scripts/check_build.py"
+    "test": "node --test tests/scan.test.mjs && python3 scripts/check_build.py && node tests/browser.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

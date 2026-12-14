@@ -2,6 +2,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source("../");
 @import "./tokens.css";
+@import "./scan.css";
 
 * {
   box-sizing: border-box;
@@ -102,8 +103,10 @@ kbd,
   object-fit: contain;
 }
 
-.nj-facet-mid {
-  fill: var(--mark-mid);
+@media (prefers-color-scheme: light) {
+  .brand-mark {
+    filter: invert(1) hue-rotate(180deg);
+  }
 }
 
 .brand-copy {

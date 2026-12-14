@@ -84,7 +84,7 @@ def main():
             server.shutdown()
             thread.join()
 
-    assert "Nightjar frontend preview" in result.stdout, "React shell did not mount"
+    assert "Repository URL" in result.stdout, "React shell did not mount"
     assert "Content Security Policy" not in result.stderr, result.stderr
     rendered = Assets()
     rendered.feed(result.stdout)

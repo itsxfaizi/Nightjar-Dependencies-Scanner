@@ -1,0 +1,290 @@
+.intro {
+  display: grid;
+  gap: 1.5rem 2.25rem;
+  align-items: start;
+  margin-bottom: 2rem;
+}
+
+.intro-copy {
+  min-width: 0;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.75rem, 3.8vw, 2.55rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.3rem, 2.8vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+.lede {
+  max-width: 58ch;
+  color: var(--muted);
+  font-size: 1.02rem;
+  margin-bottom: 1.15rem;
+}
+
+.scope-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.scope-line code {
+  color: var(--text);
+}
+
+.scan-card {
+  min-width: 0;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 0.95rem;
+  box-shadow: var(--shadow);
+  padding: clamp(1rem, 2.5vw, 1.45rem);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header {
+    background: var(--surface-alpha);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .scan-card {
+    background: var(--glass-alpha);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-row {
+  display: grid;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+label {
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.optional {
+  color: var(--muted);
+  font-weight: 450;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.72rem 0.85rem;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1.5px solid var(--input-border);
+  border-radius: 0.55rem;
+  font: inherit;
+  font-size: 0.95rem;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+input:hover:not([disabled]) {
+  border-color: var(--accent);
+}
+
+input:focus {
+  border-color: var(--focus);
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--failed-text);
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.hint code {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  padding: 0.05rem 0.32rem;
+  color: var(--text);
+}
+
+.error {
+  margin: 0.15rem 0 0;
+  color: var(--failed-text);
+  background: var(--failed-bg);
+  border: 1px solid var(--failed-border);
+  border-left: 4px solid var(--failed-text);
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.error-primary {
+  margin: 0;
+}
+
+.error-code {
+  margin: 0.3rem 0 0;
+  font-weight: 500;
+}
+
+#scan-error > .error {
+  margin-top: 1rem;
+}
+
+button {
+  font: inherit;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 2.85rem;
+  padding: 0.75rem 1.2rem;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: 1.5px solid transparent;
+  border-radius: 0.55rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.primary:hover:not([disabled]) {
+  background: var(--accent-hover);
+}
+
+.primary:active:not([disabled]) {
+  transform: translateY(1px);
+}
+
+.primary[disabled],
+input[disabled] {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.primary[disabled] .btn-arrow {
+  display: none;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.95rem;
+  background: var(--info-bg);
+  color: var(--info-text);
+  border: 1px solid var(--info-border);
+  border-radius: 0.55rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.spinner {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input,
+  .primary {
+    transition: none;
+  }
+
+  .primary:active:not([disabled]) {
+    transform: none;
+  }
+
+  .spinner {
+    animation: none;
+    border-right-color: currentColor;
+  }
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding-block: 1.25rem 2rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.noscript {
+  padding-block: 1rem;
+  font-weight: 700;
+}
+
+@media (min-width: 60rem) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.cancel-scan {
+  margin-top: 0.75rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--elevated);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.scan-receipt {
+  border-top: 1px solid var(--border);
+  padding-block: 1rem;
+  overflow-wrap: anywhere;
+}
