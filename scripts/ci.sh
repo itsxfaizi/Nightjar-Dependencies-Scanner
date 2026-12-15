@@ -23,11 +23,22 @@ run() {
 # Source CI: strict license bundle must pass before any build or smoke test.
 run python3 scripts/gen_third_party_notices.py --vendor container/vendor --out THIRD_PARTY_NOTICES.md --license-dir container/licenses/third-party
 
+npm_offline=()
+if [[ "${NIGHTJAR_NPM_OFFLINE:-0}" == "1" ]]; then
+  npm_offline+=(--offline)
+fi
+run npm --prefix frontend ci --ignore-scripts --no-audit --no-fund "${npm_offline[@]}"
+run npm --prefix frontend run lint
+run npm --prefix frontend run typecheck
+run npm --prefix frontend run build
+run node --test frontend/tests/*.test.mjs
+
 run cargo fmt --all -- --check
 run cargo clippy --offline --locked --workspace --all-targets --all-features -- -D warnings
 run cargo test --offline --locked --workspace --all-features
 run cargo test --offline --locked -p nightjar-scanner --no-default-features
 run cargo build --offline --locked --release -p nightjar-service
+run scripts/frontend_service_smoke.sh
 run scripts/shutdown_smoke.sh
 run python3 scripts/check_doc_links.py --self-test
 run python3 scripts/check_doc_links.py

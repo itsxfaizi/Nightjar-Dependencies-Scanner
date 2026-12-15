@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the R04 production image from a pinned Rust builder and distroless
+# Build the R04 production image from pinned Node and Rust builders and distroless
 # runtime, using the lockfile-derived vendored crates under container/vendor.
 # No build-host libraries are copied into the image.
 set -euo pipefail

@@ -1,0 +1,146 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source("../");
+@import "./tokens.css";
+@import "./scan.css";
+@import "./report.css";
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(60rem 30rem at 15% -6%, var(--bg-glow), transparent 70%),
+    radial-gradient(48rem 26rem at 88% 4%, var(--bg-glow-secondary), transparent 72%);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+kbd,
+.hash,
+#commit {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+code,
+kbd,
+.hash {
+  font-size: 0.88em;
+}
+
+.wrap {
+  width: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100%;
+  z-index: 30;
+  padding: 0.65rem 1rem;
+  background: var(--elevated);
+  color: var(--text);
+  border: 2px solid var(--focus);
+  border-radius: 0.5rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+:where(a, button, input, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.site-header {
+  position: relative;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1.25rem;
+  padding-block: 0.9rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 0.45rem;
+}
+
+.brand-mark {
+  flex: none;
+  display: block;
+  object-fit: contain;
+}
+
+@media (prefers-color-scheme: light) {
+  .brand-mark {
+    filter: invert(1) hue-rotate(180deg);
+  }
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.brand-name {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+main {
+  padding-block: clamp(1.5rem, 3.5vw, 2.5rem) 3rem;
+}
+
+main:focus {
+  outline: none;
+}
+
+@media (max-width: 47.99rem) {
+  .header-inner {
+    padding-block: 0.65rem;
+    gap: 0.25rem 0.75rem;
+  }
+}

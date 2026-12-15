@@ -1,0 +1,83 @@
+:root {
+  color-scheme: dark;
+  --bg: #080d19;
+  --bg-glow: rgb(103 158 255 / 11%);
+  --bg-glow-secondary: rgb(62 110 212 / 8%);
+  --surface: #10192b;
+  --surface-alpha: rgb(16 25 43 / 88%);
+  --glass: #18263d;
+  --glass-alpha: rgb(24 38 61 / 74%);
+  --elevated: #1e2c45;
+  --input-bg: #0b1222;
+  --text: #e8effa;
+  --muted: #9baec9;
+  --border: #293b56;
+  --border-strong: #374e70;
+  --input-border: #566f96;
+  --accent: #679eff;
+  --accent-hover: #82b0ff;
+  --accent-text: #080d19;
+  --focus: #a6c8ff;
+  --code-bg: #152136;
+  --complete-bg: #0d2d23;
+  --complete-text: #86efac;
+  --complete-border: #2a7f5e;
+  --partial-bg: #2d210b;
+  --partial-text: #fcd34d;
+  --partial-border: #9a6c1c;
+  --failed-bg: #31121b;
+  --failed-text: #fca5a5;
+  --failed-border: #9e3348;
+  --info-bg: #122444;
+  --info-text: #93c5fd;
+  --info-border: #3861a8;
+  --unknown-text: #b7c6dc;
+  --mark-light: #8fb8ff;
+  --mark-mid: #679eff;
+  --mark-deep: #3a6bc9;
+  --shadow: 0 12px 32px rgb(3 7 18 / 45%);
+  --shadow-soft: 0 4px 16px rgb(3 7 18 / 28%);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f3f6fb;
+    --bg-glow: rgb(29 78 216 / 7%);
+    --bg-glow-secondary: rgb(59 130 246 / 5%);
+    --surface: #ffffff;
+    --surface-alpha: rgb(255 255 255 / 90%);
+    --glass: #f8fafd;
+    --glass-alpha: rgb(255 255 255 / 82%);
+    --elevated: #eef3fa;
+    --input-bg: #ffffff;
+    --text: #0f172a;
+    --muted: #43536b;
+    --border: #cbd5e1;
+    --border-strong: #94a3b8;
+    --input-border: #64748b;
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-text: #ffffff;
+    --focus: #1d4ed8;
+    --code-bg: #e9eff8;
+    --complete-bg: #dcfce7;
+    --complete-text: #14532d;
+    --complete-border: #15803d;
+    --partial-bg: #fef3c7;
+    --partial-text: #713f12;
+    --partial-border: #b45309;
+    --failed-bg: #fee2e2;
+    --failed-text: #7f1d1d;
+    --failed-border: #b91c1c;
+    --info-bg: #dbeafe;
+    --info-text: #1e3a8a;
+    --info-border: #1d4ed8;
+    --unknown-text: #334155;
+    --mark-light: #60a5fa;
+    --mark-mid: #2563eb;
+    --mark-deep: #1e3a8a;
+    --shadow: 0 12px 28px rgb(15 23 42 / 8%);
+    --shadow-soft: 0 2px 10px rgb(15 23 42 / 5%);
+  }
+}

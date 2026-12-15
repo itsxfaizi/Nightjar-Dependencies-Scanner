@@ -28,19 +28,21 @@ Nightjar currently supports public GitHub repositories. Private repositories and
 
 ## Screenshots
 
-![Nightjar landing page](docs/screenshots/landing.png)
+![Nightjar landing page with synthetic placeholder data](docs/screenshots/landing.png)
 
 ![Nightjar findings report with synthetic findings](docs/screenshots/findings.png)
 
-The findings screenshot uses synthetic example data. Package names, advisory IDs, and repository paths are illustrative.
+Both screenshots are production React captures using synthetic example data. The findings report uses the illustrative repository `example/coverage` and a `aaaaaaaaaa` commit; package names, advisory IDs and paths are illustrative. No real repository, advisory or user data is shown.
 
 ## Quickstart
 
 ### Run from source
 
-Requires Rust `1.100.1`.
+Requires Rust `1.100.1`, Node `24.24.0`, and npm `11.21.3` for the build.
 
 ```sh
+npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+npm --prefix frontend run build
 cargo run --locked -p nightjar-service
 ```
 
@@ -71,6 +73,7 @@ docker run --rm \
 ```
 
 The hourly admission budget is a conservative example, not a guaranteed sustainable provider quota.
+The image embeds frontend assets in the Rust binary. Node and npm are used only in the build stage.
 
 This source publication does not include a prebuilt container image or a hosted service.
 

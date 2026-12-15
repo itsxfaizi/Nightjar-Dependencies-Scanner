@@ -197,17 +197,35 @@ check "ui" 200 "$API/"
 check_header "ui csp" "default-src 'self'"
 check_header "ui nosniff" "x-content-type-options: nosniff"
 check_header "ui referrer" "referrer-policy: no-referrer"
-check_body "ui form" 'id="scan-form"'
-check_body "ui live region" 'aria-live="polite"'
-check_body "ui report" 'id="report"'
-check_body "ui alert" 'role="alert"'
-
-check "app.js" 200 "$API/app.js"
-check_header "app no-store" "cache-control: no-store"
-check_body "app scan client" '/api/scan'
-
-check "styles.css" 200 "$API/styles.css"
-check_header "css content type" '^content-type: text/css'
+check_header "ui no-store" '^cache-control: no-store'
+check_body "ui mount" 'id="root"'
+mapfile -t FRONTEND_ASSETS < <(grep -oE '/assets/[A-Za-z0-9_-]+[.](js|css|png)' "$TMP/body" | sort -u)
+if (( ${#FRONTEND_ASSETS[@]} != 3 )); then
+  echo "FAIL expected three hashed frontend assets"
+  FAILED=1
+fi
+for uri in "${FRONTEND_ASSETS[@]}"; do
+  check "hashed asset $uri" 200 "$API$uri"
+  check_header "asset immutable cache" '^cache-control: public, max-age=31536000, immutable'
+  check_header "asset nosniff" '^x-content-type-options: nosniff'
+  case "$uri" in
+    *.js)
+      check_header "JavaScript MIME" '^content-type: text/javascript'
+      check_body "scan client" '/api/scan'
+      ;;
+    *.css) check_header "CSS MIME" '^content-type: text/css' ;;
+    *.png) check_header "PNG MIME" '^content-type: image/png' ;;
+  esac
+done
+check "frontend redistribution notices" 200 "$API/licenses/frontend"
+check_header "notices MIME" '^content-type: text/plain'
+check_body "React license" 'react-dom'
+check_body "Tailwind license" 'Tailwind Labs'
+check_body "Rolldown license" "VoidZero Inc."
+check "unknown asset" 404 "$API/assets/unknown.js"
+check "raw traversal" 404 "$API/assets/../index.html" --path-as-is
+check "encoded traversal" 404 "$API/assets/%2e%2e%2findex.html" --path-as-is
+check "private build manifest" 404 "$API/.vite/nightjar-assets.json"
 
 check "invalid json" 400 "$API/api/scan" \
   -X POST -H 'Content-Type: application/json' --data-binary 'not json'

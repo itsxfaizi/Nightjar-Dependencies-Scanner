@@ -101,8 +101,8 @@ fn app_with_scan(
 ) -> Router {
     Router::new()
         .route("/", get(ui::index))
-        .route("/app.js", get(ui::app_js))
-        .route("/styles.css", get(ui::styles))
+        .route("/assets/{*path}", get(ui::hashed_asset))
+        .route("/licenses/frontend", get(ui::frontend_notices))
         .route("/ingest", post(ingest))
         .route("/api/scan", post(scan))
         .layer(DefaultBodyLimit::max(MAX_REQUEST_BYTES))
@@ -578,45 +578,42 @@ mod tests {
         );
         let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
         let html = std::str::from_utf8(&body).unwrap();
-        for expected in [
-            "id=\"scan-form\"",
-            "aria-live=\"polite\"",
-            "id=\"report\"",
-            "role=\"alert\"",
-            "Skip to main content",
-        ] {
-            assert!(html.contains(expected), "missing {expected}");
+        assert!(html.contains("id=\"root\""));
+        for &(path, mime, _) in ui::ASSETS {
+            let response = service
+                .clone()
+                .oneshot(HttpRequest::get(path).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.headers()[CONTENT_TYPE], mime);
+            assert_eq!(
+                response.headers()["cache-control"],
+                "public, max-age=31536000, immutable"
+            );
+            assert_eq!(response.headers()["x-content-type-options"], "nosniff");
+            if mime.starts_with("text/javascript") {
+                let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+                let script = std::str::from_utf8(&body).unwrap();
+                assert!(script.contains("/api/scan"));
+                assert!(script.contains("No fixed versions recorded"));
+            }
         }
 
-        let js = service
-            .clone()
-            .oneshot(HttpRequest::get("/app.js").body(Body::empty()).unwrap())
-            .await
-            .unwrap();
-        assert_eq!(js.status(), StatusCode::OK);
-        assert!(
-            js.headers()[CONTENT_TYPE]
-                .to_str()
-                .unwrap()
-                .starts_with("text/javascript")
-        );
-        let js_body = to_bytes(js.into_body(), usize::MAX).await.unwrap();
-        let js_text = std::str::from_utf8(&js_body).unwrap();
-        assert!(js_text.contains("/api/scan"));
-        assert!(js_text.contains("No fixed versions recorded"));
-
-        let css = service
-            .clone()
-            .oneshot(HttpRequest::get("/styles.css").body(Body::empty()).unwrap())
-            .await
-            .unwrap();
-        assert_eq!(css.status(), StatusCode::OK);
-        assert!(
-            css.headers()[CONTENT_TYPE]
-                .to_str()
-                .unwrap()
-                .starts_with("text/css")
-        );
+        for path in [
+            "/assets/missing.js",
+            "/assets/../index.html",
+            "/assets/%2e%2e/index.html",
+            "/assets/%2e%2e%2f.vite%2ffrontend-notices.txt",
+            "/.vite/nightjar-assets.json",
+        ] {
+            let response = service
+                .clone()
+                .oneshot(HttpRequest::get(path).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
+        }
     }
 
     #[tokio::test]

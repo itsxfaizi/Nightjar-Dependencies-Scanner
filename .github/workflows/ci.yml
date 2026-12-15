@@ -21,6 +21,10 @@ jobs:
         with:
           toolchain: "1.100.1"
           components: rustfmt, clippy
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: "24.24.0"
+          package-manager-cache: false
       - name: Assert pinned CI inputs
         # Parses actual declarations/inputs, so this assertion cannot match itself.
         run: ./scripts/assert_ci_pins.sh

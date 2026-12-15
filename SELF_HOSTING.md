@@ -17,21 +17,38 @@ host loopback and let the proxy expose the intended routes.
 ## Build
 
 Build the candidate image. This generates vendored crates and the license bundle
-from `Cargo.lock`; network or a populated Cargo registry is required.
+from `Cargo.lock`. A first build needs the pinned base images, npm registry
+access, and a populated Cargo cache or access to crates.io. After dependency
+preparation, the Vite and Rust build steps run with networking disabled.
 
 ```sh
 ./scripts/container_build.sh nightjar-service:v1.0.0
 ```
 
-Strict license generation currently exits `2` on `r-efi 7.2.0`, whose exact
-upstream commit and crates.io archive contain `AUTHORS` but no license/notice
-text. That is an owner/legal blocker, not a claim that the image builds today.
-
-To run from a source checkout instead:
+To run from a source checkout instead, use Rust `1.100.1`, Node `24.24.0`, and npm `11.21.3`:
 
 ```sh
+npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+npm --prefix frontend run build
 cargo build --locked --release -p nightjar-service
 ```
+
+For an offline source build, populate the npm cache and Cargo registry, or prepare
+the locked Cargo vendor tree while online. Then add `--offline` to both
+`npm ci` and `cargo build`. The Vite build itself uses installed packages
+and local assets. The Rust build fails if frontend output is missing or if its
+source or output hashes differ from the build manifest. Regenerate the frontend
+after changing its inputs. Do not copy `node_modules` or `dist` from a different
+source revision.
+
+The HTML shell uses `no-store`. Asset URLs use content hashes and are cached as
+immutable for one year. Proxy the root, `/assets/`, `/api/scan`, and
+`/licenses/frontend` on the same origin. Keep the baseline CSP.
+
+Local build verification is separate from prebuilt image publication, which
+remains blocked pending owner clearance for runtime, CA, and toolchain
+redistribution. Frontend notices are served at `/licenses/frontend` and
+included with local images alongside Rust notices.
 
 The built binary binds `127.0.0.1:3000` by default.
 
@@ -115,7 +132,7 @@ The service is stateless, so rollback is an image and proxy-configuration swap:
 
 1. Stop accepting new scans and drain in-flight requests.
 2. Stop the current container/proxy route.
-3. Start the previously approved image and proxy configuration.
+3. Start the previously approved artifact from `a48df38` and its proxy configuration. Restart the Axum service and refresh the page so its matching shell and asset routes are used.
 4. Run the health checks above and confirm the backend is not directly exposed.
 5. Keep the previous image and configuration available until the new candidate
    is validated.
