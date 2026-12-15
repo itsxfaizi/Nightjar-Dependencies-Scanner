@@ -128,7 +128,7 @@ Evidence and coverage report
 Web triage console
 ```
 
-The scanner library supports network-free parsing, bounded dependency graph traversal, advisory matching, and report assembly. The web interface uses static HTML, CSS, and JavaScript without external frontend dependencies.
+The scanner library supports network-free parsing, bounded dependency graph traversal, advisory matching, and report assembly. The web interface is a React 19 + TypeScript single-page application built with Vite and Tailwind CSS; its production assets are embedded in the Rust/Axum binary.
 
 See the [architecture documentation](docs/ARCHITECTURE.md) for implementation details.
 
@@ -196,6 +196,8 @@ Report security vulnerabilities according to [SECURITY.md](SECURITY.md). Do not 
 ## License
 
 Nightjar is licensed under the [Apache License 2.0](LICENSE).
+
+Copyright (c) 2026 Faizan Farrukh. See [NOTICE](NOTICE) for the copyright notice.
 
 Third-party components and their attribution records are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
