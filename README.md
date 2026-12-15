@@ -28,11 +28,11 @@ Nightjar currently supports public GitHub repositories. Private repositories and
 
 ## Screenshots
 
-![Nightjar landing page](docs/screenshots/landing.png)
+![Nightjar landing page with synthetic placeholder data](docs/screenshots/landing.png)
 
 ![Nightjar findings report with synthetic findings](docs/screenshots/findings.png)
 
-The findings screenshot uses synthetic example data. Package names, advisory IDs, and repository paths are illustrative.
+Both screenshots are production React captures using synthetic example data. The findings report uses the illustrative repository `example/coverage` and a `aaaaaaaaaa` commit; package names, advisory IDs and paths are illustrative. No real repository, advisory or user data is shown.
 
 ## Quickstart
 
